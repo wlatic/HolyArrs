@@ -88,7 +88,6 @@ test('the owner saves and clears a local search name', async () => {
 	const field = row.getByLabel('Also search as');
 	for (const [before, after] of [['', 'Harbor Lights'], ['Harbor Lights', '']]) {
 		await expect(field).toHaveValue(before);
-		if (before) await row.screenshot({ path: test.info().outputPath('saved-search-alias.png') });
 		await field.fill(after);
 		const saved = own.waitForResponse((r) => r.request().method() === 'PUT' && /\/titles\/\d+$/.test(r.url()));
 		await row.getByRole('button', { name: 'Save', exact: true }).click();

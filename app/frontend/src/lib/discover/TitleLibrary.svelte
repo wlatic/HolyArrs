@@ -546,7 +546,7 @@
 							<span><b>{t('discover.titleLibrary.episodeOrder')}</b>{#if eo.hint}<small class="wrap">{eo.hint}</small>{/if}</span>
 							<div class="lib-pick"><Menu label={t('discover.titleLibrary.episodeOrder')} variant="button" items={eo.menu} width={eo.groupList?.groups.length ? 300 : 200}>{#snippet trigger()}<span>{busyAction === 'order' ? t('discover.titleLibrary.saving') : orderLabel(chosenGroup, orders.find(([v]) => v === o.show?.episode_order)?.[1] ?? t('discover.titleLibrary.orderAired'), t('discover.titleLibrary.orderUnavailable'))}</span><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
 						</div><SeasonPacksRow value={o.show?.pack_window ?? 0} busy={busyAction === 'pack'} onpick={(n) => void putTitle({ pack_window: n }, 'pack')} />
-						<form class="lib-row static q-row" data-testid="search-alias-row" onsubmit={(event) => {
+						<form class="lib-row static search-alias" data-testid="search-alias-row" onsubmit={(event) => {
 							event.preventDefault();
 							const alias = String(new FormData(event.currentTarget).get('alias') ?? '');
 							void putTitle({ search_alias: alias }, 'alias', t('shows.page.saved'));
@@ -629,6 +629,10 @@
 {/if}
 
 <style>
+	.lib-rows .lib-row.search-alias { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); }
+	.search-alias label { grid-column: 1 / -1; }
+	.search-alias label small { display: block; color: var(--text-muted); }
+
 	.own-pane { display: grid; gap: 16px; padding-top: 4px; }
 	.lib-more { display: flex; flex-direction: column; gap: clamp(28px, 4vw, 44px); margin-top: clamp(28px, 4vw, 44px); min-width: 0; }
 	.own-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-faint); }
