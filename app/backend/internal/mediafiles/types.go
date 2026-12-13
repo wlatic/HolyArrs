@@ -1,6 +1,7 @@
 package mediafiles
 
 import (
+	"slices"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -43,6 +44,7 @@ type Title struct {
 	Year             *int              `db:"year"`
 	Overview         *string           `db:"overview"`
 	OriginalLanguage *string           `db:"original_language"`
+	SearchAlias      string            `db:"search_alias"`
 	Aliases          []string          `db:"aliases,json"`
 	SourceIDs        map[string]string `db:"source_ids,json"`
 	MetadataSource   string            `db:"metadata_source"` // tmdb, tvmaze, tvdb, musicbrainz
@@ -349,4 +351,12 @@ type Pressing struct {
 	Country    string `json:"country"`
 	SourceID   string `json:"source_id"`
 	Preferred  bool   `json:"preferred"`
+}
+
+// MatchAliases includes the locally chosen name without changing metadata.
+func (t Title) MatchAliases() []string {
+	if t.SearchAlias == "" || slices.Contains(t.Aliases, t.SearchAlias) {
+		return t.Aliases
+	}
+	return append(slices.Clone(t.Aliases), t.SearchAlias)
 }

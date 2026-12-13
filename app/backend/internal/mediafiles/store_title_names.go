@@ -11,12 +11,16 @@ import (
 // used to match a release named after the full title to the one in the Library.
 func TitleOtherNames(ctx context.Context, db database.Querier, id int64) ([]string, error) {
 	var raw string
+	var local string
 	var orig *string
-	if err := db.QueryRowContext(ctx, "SELECT COALESCE(aliases, '[]'), original_name FROM titles WHERE id = ?", id).Scan(&raw, &orig); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT COALESCE(aliases, '[]'), original_name, search_alias FROM titles WHERE id = ?", id).Scan(&raw, &orig, &local); err != nil {
 		return nil, err
 	}
 	var names []string
 	_ = json.Unmarshal([]byte(raw), &names)
+	if local != "" {
+		names = append(names, local)
+	}
 	if orig != nil && *orig != "" {
 		names = append(names, *orig)
 	}

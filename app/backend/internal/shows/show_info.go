@@ -13,6 +13,7 @@ import (
 
 // Info is what a show's page needs besides the shared Title fields.
 type Info struct {
+	SearchAlias   string          `json:"search_alias,omitempty"`
 	Issues        []StatusIssue   `json:"issues,omitempty"`
 	DetailsSource string          `json:"details_source"`
 	EpisodeOrder  string          `json:"episode_order"`
@@ -71,7 +72,7 @@ func InfoOf(ctx context.Context, db database.Lister, t mediafiles.Title) (*Info,
 	if err != nil {
 		return nil, err
 	}
-	si := &Info{DetailsSource: t.MetadataSource, EpisodeOrder: strOrEmpty(t.EpisodeOrder), SeasonChoice: strOrEmpty(t.SeasonChoice), NewSeasons: t.NewPartsPolicy, PackWindow: t.PackWindow,
+	si := &Info{SearchAlias: t.SearchAlias, DetailsSource: t.MetadataSource, EpisodeOrder: strOrEmpty(t.EpisodeOrder), SeasonChoice: strOrEmpty(t.SeasonChoice), NewSeasons: t.NewPartsPolicy, PackWindow: t.PackWindow,
 		Status: t.Status, Network: strOrEmpty(t.Network), AirTime: strOrEmpty(t.AirTime), TimeZone: strOrEmpty(t.TimeZone), Seasons: ss}
 	if g := strOrEmpty(t.EpisodeGroupID); g != "" {
 		si.EpisodeGroup = &EpisodeGroupRef{ID: g}

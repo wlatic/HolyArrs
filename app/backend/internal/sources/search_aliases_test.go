@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -388,5 +389,79 @@ func TestWithWantedMarksScript(t *testing.T) {
 	withWanted(&q, nil, false)
 	if !q.other.script["полярный"] {
 		t.Fatal("an empty wanted list must not clear the marks")
+	}
+}
+
+func TestLocalShowAlias(t *testing.T) {
+	for _, tc := range []struct {
+		name, alias      string
+		metadata, shared bool
+	}{
+		{"Mayday", "Air Disasters", false, false},
+		{"Killer Investigations", "Murder on Trial", true, false},
+		{"Mayday", "Air Disasters", false, true},
+	} {
+		for _, enabled := range []bool{false, true} {
+			for _, hand := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s/shared=%v/enabled=%v/hand=%v", tc.name, tc.shared, enabled, hand), func(t *testing.T) {
+					en := "en"
+					ti := mediafiles.Title{Name: tc.name, Kind: "show", OriginalLanguage: &en}
+					if tc.metadata {
+						ti.Aliases = []string{tc.alias}
+					}
+					if enabled {
+						ti.SearchAlias = tc.alias
+					}
+					q := showQuery(ti, 1, &epSlot{ref: mediafiles.EpisodeRef{Season: 1, Episode: 2}})
+					q.other.n = nameSearches(ti, hand)
+					q.other.shared = func(context.Context, string) (bool, bool) { return tc.shared, tc.shared }
+					s := &Searcher{}
+					s.addNames(context.Background(), &q, ti, nil)
+					site := &aliasSite{}
+					rel := strings.ReplaceAll(tc.alias, " ", ".") + ".S01E02.1080p.WEB.h264-GRP"
+					srv := serve(t, site.handler([]string{rel}, aliasCapsText))
+					c := New(Config{URL: srv.URL, Protocol: "torrent", AllowLocal: true})
+					items, slowed, err := c.searchNamed(context.Background(), q, q.other.n)
+					if err != nil || slowed != nil {
+						t.Fatal(err, slowed)
+					}
+					want := 0
+					if enabled && !tc.shared {
+						want = 1
+					}
+					if len(items) != want || len(site.asks) != 1+want {
+						t.Fatalf("items=%v requests=%v", items, site.asks)
+					}
+					if want == 1 {
+						ref := (showSet{ti: ti}).ref()
+						parsed := releasename.Parse(items[0].Title, releasename.Hints{Show: true})
+						if match := mediafiles.MatchRelease(parsed, []mediafiles.TitleRef{ref}); match.Title == nil || match.Title.Name != tc.name {
+							t.Fatalf("alias release did not match %s: %+v", tc.name, match)
+						}
+					}
+					if want == 1 && (site.asks[1].Get("season") != "1" || site.asks[1].Get("ep") != "2") {
+						t.Fatalf("lost episode scope: %v", site.asks)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestLocalShowAliasKeepsEpisodeNameMatching(t *testing.T) {
+	title := mediafiles.Title{Kind: "show", Name: "Mayday", SearchAlias: "Air Disasters"}
+	ref := (showSet{ti: title}).ref()
+	// The source and Library put the same named episode at different numbers.
+	release := releasename.Parse("Air.Disasters.S01E02.Deadly.Descent.1080p.WEB.h264-GRP", releasename.Hints{Show: true})
+	if match := mediafiles.MatchRelease(release, []mediafiles.TitleRef{ref}); match.Title == nil {
+		t.Fatal("release did not match the series")
+	}
+	episodes := []mediafiles.EpisodeRef{
+		{ItemID: 1, Season: 1, Episode: 1, Name: "Deadly Descent"},
+		{ItemID: 2, Season: 1, Episode: 2, Name: "A Different Flight"},
+	}
+	got, why := mediafiles.MatchEpisodes(release, "aired", episodes)
+	if len(got) != 1 || got[0].ItemID != 1 {
+		t.Fatalf("matched episodes %v (%s)", got, why)
 	}
 }

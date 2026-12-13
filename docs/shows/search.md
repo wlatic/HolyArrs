@@ -8,6 +8,10 @@ HolyArrs finds each aired episode by itself. Here you search on demand, pick a r
 
 A **release** is one copy offered by a Source, such as `Copper.Valley.S01E02.1080p.WEB-DL`. Each episode has its own place in each Version, so one episode can be in the Library while the next is still missing.
 
+## Also search as
+
+When a Source lists a show under a different name, open **More actions → Edit** on the show and enter the alternate name in **Also search as**. For example, enter **Air Disasters** on **Mayday**. Automatic and manual searches can then ask for that name too. The show keeps its Library name and episode order. Clear the field to stop asking for the extra name.
+
 ## Search from the show page
 
 1. Open the show.

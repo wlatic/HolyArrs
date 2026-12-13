@@ -6,12 +6,15 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
@@ -23,6 +26,7 @@ var errDryRun = errors.New("dry run")
 // are. The Release gate is for movies; the episode order and new seasons
 // are for shows. A show's details source is changed with SwitchSource.
 type TitleChange struct {
+	SearchAlias     *string `json:"search_alias"`
 	KeepUpToDate    *bool   `json:"keep_up_to_date"`
 	PickRulesID     *int64  `json:"pick_rules_id"`
 	ReleaseGate     *string `json:"release_gate"`
@@ -83,7 +87,7 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 	switch {
 	case show && (c.ReleaseGate != nil || c.GateDelayDays != nil):
 		return res, ErrMovieOnly
-	case !show && (c.EpisodeOrder != nil || c.NewSeasons != nil || c.SeasonChoice != nil || c.EpisodeGroupID != nil || c.PackWindow != nil):
+	case !show && (c.SearchAlias != nil || c.EpisodeOrder != nil || c.NewSeasons != nil || c.SeasonChoice != nil || c.EpisodeGroupID != nil || c.PackWindow != nil):
 		return res, ErrShowOnly
 	case c.PackWindow != nil && (*c.PackWindow < 0 || *c.PackWindow > MaxPackWindow):
 		return res, ErrBadPackWindow
@@ -93,6 +97,13 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 		return res, ErrBadNewSeasons
 	case c.SeasonChoice != nil && !ValidSeasonChoice(*c.SeasonChoice):
 		return res, ErrBadSeasonChoice
+	}
+	if c.SearchAlias != nil {
+		alias := strings.Join(strings.Fields(*c.SearchAlias), " ")
+		if alias != "" && (!usableAlias(releasename.CleanName(alias)) || utf8.RuneCountInString(alias) > 120) {
+			return res, ErrBadSearchAlias
+		}
+		c.SearchAlias = &alias
 	}
 	if c.EpisodeGroupID != nil && *c.EpisodeGroupID != "" {
 		if err := s.checkGroup(ctx, cur, *c.EpisodeGroupID); err != nil {
@@ -130,6 +141,21 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		if err := database.Get(ctx, tx, "titles", titleID, &t); err != nil {
 			return err
+		}
+		if c.SearchAlias != nil {
+			if *c.SearchAlias != "" && *c.SearchAlias != t.SearchAlias {
+				names, err := mediafiles.ShowNames(ctx, tx)
+				if err != nil {
+					return err
+				}
+				clean := releasename.CleanName(*c.SearchAlias)
+				for _, other := range names {
+					if other.ID != titleID && slices.Contains(releasename.NameForms(other.Name), clean) {
+						return ErrSharedSearchAlias
+					}
+				}
+			}
+			t.SearchAlias = *c.SearchAlias
 		}
 		if c.KeepUpToDate != nil {
 			// A title whose copies all live in look-only folders is never kept up to date.

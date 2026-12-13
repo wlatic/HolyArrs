@@ -153,6 +153,7 @@ export interface ShowInfo {
 	season_choice?: string;
 	new_seasons: string;
 	// Episodes ahead a season pack fetches; 0 or missing gets the whole season.
+	search_alias?: string;
 	pack_window?: number;
 	status: string;
 	network?: string;

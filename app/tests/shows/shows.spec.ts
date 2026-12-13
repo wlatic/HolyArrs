@@ -83,6 +83,25 @@ test('the owner finds a show and adds it with only the latest season kept', asyn
 	await axe(own, 'show page');
 });
 
+test('the owner saves and clears a local search name', async () => {
+	const openEdit = async () => {
+		await own.getByRole('button', { name: 'More actions', exact: true }).click();
+		await own.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+		return own.getByRole('dialog', { name: /Edit/ });
+	};
+	for (const [before, after] of [['', 'Harbor Lights'], ['Harbor Lights', '']]) {
+		const dialog = await openEdit();
+		const field = dialog.getByLabel('Also search as');
+		await expect(field).toHaveValue(before);
+		await field.fill(after);
+		if (before) await dialog.screenshot({ path: test.info().outputPath('saved-search-alias.png') });
+		await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(dialog).toBeHidden();
+		await own.reload();
+		await expect(own.getByRole('heading', { level: 1, name: /Harbour Lights/ })).toBeVisible();
+	}
+});
+
 test('seasons and episodes turn on and off; each episode says its state and why', async () => {
 	await toggleSeasonKept(own, 'Season 1');
 	expect(await seasonKept(own, 'Season 1')).toBe(true);

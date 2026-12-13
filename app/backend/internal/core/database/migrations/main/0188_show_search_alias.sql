@@ -1,0 +1,1 @@
+ALTER TABLE titles ADD COLUMN search_alias TEXT NOT NULL DEFAULT '';

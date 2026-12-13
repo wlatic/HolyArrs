@@ -61,6 +61,7 @@ func nameSearches(ti mediafiles.Title, hand bool) int {
 // its year, only when its own name found nothing on that Source, as the
 // older movie app does.
 type nameAsk struct {
+	local  string
 	n      int
 	script map[string]bool // lower-cased wanted-language names kept in their own script
 	wanted int             // how many of the asked names are in the Version's wanted languages
@@ -147,6 +148,9 @@ func (s *Searcher) addNames(ctx context.Context, q *Query, ti mediafiles.Title, 
 	wanted, english := wantedNames(ti, langs, s.titleLanguage(ctx))
 	withWanted(q, wanted, english)
 	withOriginalName(q, originalName(ti), english)
+	if ti.Kind == "show" {
+		q.other.local = ti.SearchAlias
+	}
 }
 
 // originalName is the title's name in its original language ("" when that is
@@ -357,7 +361,7 @@ func (c *Client) searchNamed(ctx context.Context, q Query, max int) (items []Ite
 		// An id answer holds only releases the Source tagged with the id; a
 		// dubbed release is often not tagged. So the wanted-language names
 		// are also asked by words, and what is new is added.
-		if q.other.wanted <= 0 {
+		if q.other.wanted <= 0 && q.other.local == "" {
 			return items, nil, nil
 		}
 		wq := q
@@ -387,7 +391,7 @@ func (c *Client) searchNamed(ctx context.Context, q Query, max int) (items []Ite
 // found; when the Source asked to slow down or blocked the search, that error
 // is returned with the items so the caller can pause the Source.
 func searchOtherNames(ctx context.Context, c *Client, q Query, items []Item, max int) ([]Item, error) {
-	if max <= 0 || len(q.Aliases) == 0 || q.Music || q.feed || !q.TV && len(items) > 0 && q.other.wanted == 0 {
+	if (max <= 0 || len(q.Aliases) == 0) && q.other.local == "" || q.Music || q.feed || !q.TV && len(items) > 0 && q.other.wanted == 0 {
 		return items, nil
 	}
 	// A name another Library show of the same year carries is not asked:
@@ -407,7 +411,26 @@ func searchOtherNames(ctx context.Context, c *Client, q Query, items []Item, max
 			}
 		}
 	}
-	for _, text := range otherNameTextsScript(q.Title, names, max, q.other.script) {
+	var texts []string
+	if max > 0 {
+		texts = otherNameTextsScript(q.Title, names, max, q.other.script)
+	}
+	// An explicit search name gets one request of its own, even when the
+	// normal language policy asks for no additional names.
+	if local := q.other.local; local != "" {
+		text := wordName(local, true)
+		if text != "" && text != wordName(q.Title, true) && !slices.Contains(texts, text) {
+			shared, sameYear := false, false
+			if q.other.shared != nil {
+				shared, sameYear = q.other.shared(ctx, local)
+			}
+			if !sameYear {
+				other[text] = shared
+				texts = append([]string{text}, texts...)
+			}
+		}
+	}
+	for _, text := range texts {
 		if ctx.Err() != nil || !c.hasRoom() {
 			break
 		}

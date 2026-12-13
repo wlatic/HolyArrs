@@ -107,6 +107,7 @@
 	let rich = $state<RichMeta | null>(null);
 	let editDialog: HTMLDialogElement | undefined = $state();
 	let rules = $state<PickRulesView[]>([]);
+	let eAlias = $state('');
 	let eRules = $state(0);
 	let eOrder = $state('aired');
 	let eNew = $state('all');
@@ -430,6 +431,7 @@
 
 	async function openEdit() {
 		editError = '';
+		eAlias = show?.search_alias ?? '';
 		eRules = title.pick_rules_id ?? 0;
 		eOrder = show?.episode_order ?? 'aired';
 		eNew = show?.new_seasons ?? 'all';
@@ -452,6 +454,7 @@
 		editError = '';
 		try {
 			const body: Record<string, unknown> = { episode_order: eOrder, new_seasons: eNew, pack_window: packWindowValue(ePack), details_source: eSource };
+			if (eAlias !== (show?.search_alias ?? '')) body.search_alias = eAlias;
 			if (eRules) body.pick_rules_id = eRules;
 			onchange((await api.put<{ title: TitleView }>(`/titles/${title.id}`, body)).title);
 			editDialog?.close();
@@ -708,6 +711,11 @@
 			<select id="e-rules" class="input" bind:value={eRules}>
 				{#each rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 			</select>
+		</div>
+		<div class="field">
+			<label for="e-alias">{t('shows.page.searchAlias')}</label>
+			<input id="e-alias" class="input" maxlength="120" bind:value={eAlias} />
+			<span class="hint">{t('shows.page.searchAliasHelp')}</span>
 		</div>
 		<div class="field">
 			<label for="e-order">{t('shows.page.episodeOrder')}</label>

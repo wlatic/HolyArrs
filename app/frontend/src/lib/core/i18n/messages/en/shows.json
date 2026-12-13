@@ -199,6 +199,8 @@
 	"shows.page.librarySectionNote": "Releases, Versions and files, subtitles, settings and history",
 	"shows.page.keeps": "How HolyArrs keeps it",
 	"shows.page.on": "On",
+	"shows.page.searchAlias": "Also search as",
+	"shows.page.searchAliasHelp": "Optional. Search for releases under this name as well.",
 	"shows.page.episodeOrder": "Episode order",
 	"shows.page.detailsFrom": "Details from",
 	"shows.page.pickedWhenAdded": "Picked when added",

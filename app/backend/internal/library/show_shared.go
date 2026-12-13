@@ -240,6 +240,8 @@ var (
 	ErrNotShowFolder      = errors.New("that Library folder is not for shows")
 	ErrNoShowSources      = errors.New("show details sources are not set up")
 	ErrNoSuchSeason       = errors.New("the show has no such season")
+	ErrSharedSearchAlias  = errors.New("another show in your Library already uses this name")
+	ErrBadSearchAlias     = errors.New("use a distinctive show name of at most 120 characters")
 	ErrBadPackWindow      = errors.New("pack_window must be between 0 and 10")
 )
 

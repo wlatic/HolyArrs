@@ -63,9 +63,10 @@ type ShowName struct {
 }
 
 // ShowNames lists the names and other names of the Library's shows.
-func ShowNames(ctx context.Context, db *sql.DB) ([]ShowName, error) {
+func ShowNames(ctx context.Context, db database.Lister) ([]ShowName, error) {
 	rows, err := db.QueryContext(ctx, `SELECT id, name, coalesce(year, 0) FROM titles WHERE kind = 'show' AND state != 'removed'
-		UNION ALL SELECT t.id, j.value, coalesce(t.year, 0) FROM titles t, json_each(t.aliases) j WHERE t.kind = 'show' AND t.state != 'removed'`)
+		UNION ALL SELECT id, search_alias, coalesce(year, 0) FROM titles WHERE kind = 'show' AND state != 'removed' AND search_alias != ''
+ UNION ALL SELECT t.id, j.value, coalesce(t.year, 0) FROM titles t, json_each(t.aliases) j WHERE t.kind = 'show' AND t.state != 'removed'`)
 	if err != nil {
 		return nil, err
 	}
