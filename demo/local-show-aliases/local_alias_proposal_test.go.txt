@@ -1,0 +1,71 @@
+package sources
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+)
+
+func TestProposalEnglishShowSearchNames(t *testing.T) {
+	for _, tc := range []struct {
+		show, alias string
+		known       bool
+	}{
+		{"Mayday", "Air Disasters", false}, {"Killer Investigations", "Murder on Trial", true},
+	} {
+		for _, saved := range []bool{false, true} {
+			t.Run(tc.show+map[bool]string{false: "/empty", true: "/saved"}[saved], func(t *testing.T) {
+				rel := strings.ReplaceAll(tc.alias, " ", ".") + ".S01E02.1080p.WEB-DL.H.264-QUILL"
+				ts := &tvServer{answer: func(q url.Values) []string {
+					if strings.EqualFold(q.Get("q"), tc.alias) && q.Get("season") == "1" && q.Get("ep") == "2" {
+						return []string{rel}
+					}
+					return nil
+				}}
+				f := seedShow(t, ts.start(t), nil)
+				aliasJSON, _ := json.Marshal([]string{tc.alias})
+				words, aliases := "[]", "[]"
+				if tc.known || saved {
+					aliases = string(aliasJSON)
+				}
+				if saved {
+					words = string(aliasJSON)
+				}
+				if err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+					_, err := tx.Exec("UPDATE titles SET name=?, original_language='en', aliases=?, search_words=? WHERE kind='show'", tc.show, aliases, words)
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+				j := runKind(t, f.fixture, &Searcher{Store: f.s}, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slots["S01E02"]}, nil)
+				var hits int
+				for _, q := range ts.queries {
+					if strings.EqualFold(q.Get("q"), tc.alias) {
+						hits++
+					}
+				}
+				if j.State != "done" || (f.state(t, "S01E02") == mediafiles.SlotChosen) != saved || hits != map[bool]int{false: 0, true: 1}[saved] {
+					t.Fatalf("saved %v job %s slot %s alias requests %d", saved, j.State, f.state(t, "S01E02"), hits)
+				}
+				t.Logf("saved %v, alias requests %d, slot %s", saved, hits, f.state(t, "S01E02"))
+			})
+		}
+	}
+}
+
+func TestProposalRemovingExplicitMetadataAlias(t *testing.T) {
+	title := mediafiles.Title{Name: "Killer Investigations", Aliases: []string{"Murder on Trial"}}
+	title.SetSearchWords([]string{"Murder on Trial"})
+	title.SetSearchWords(nil)
+	if !slices.Contains(title.Aliases, "Murder on Trial") {
+		t.Fatalf("clearing search words dropped the pre-existing provider alias: %q", title.Aliases)
+	}
+}
