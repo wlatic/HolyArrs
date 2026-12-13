@@ -546,6 +546,15 @@
 							<span><b>{t('discover.titleLibrary.episodeOrder')}</b>{#if eo.hint}<small class="wrap">{eo.hint}</small>{/if}</span>
 							<div class="lib-pick"><Menu label={t('discover.titleLibrary.episodeOrder')} variant="button" items={eo.menu} width={eo.groupList?.groups.length ? 300 : 200}>{#snippet trigger()}<span>{busyAction === 'order' ? t('discover.titleLibrary.saving') : orderLabel(chosenGroup, orders.find(([v]) => v === o.show?.episode_order)?.[1] ?? t('discover.titleLibrary.orderAired'), t('discover.titleLibrary.orderUnavailable'))}</span><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
 						</div><SeasonPacksRow value={o.show?.pack_window ?? 0} busy={busyAction === 'pack'} onpick={(n) => void putTitle({ pack_window: n }, 'pack')} />
+						<form class="lib-row static q-row" data-testid="search-alias-row" onsubmit={(event) => {
+							event.preventDefault();
+							const alias = String(new FormData(event.currentTarget).get('alias') ?? '');
+							void putTitle({ search_alias: alias }, 'alias', t('shows.page.saved'));
+						}}>
+							<label for="local-search-alias"><b>{t('shows.page.searchAlias')}</b><small class="wrap">{t('shows.page.searchAliasHelp')}</small></label>
+							<input id="local-search-alias" class="input" name="alias" maxlength="120" value={o.show.search_alias ?? ''} />
+							<button class="lib-btn sm" type="submit" disabled={busyAction === 'alias'}>{t('shows.versions.save')}</button>
+						</form>
 						<DetailsSourceRow value={o.show.details_source} busy={busyAction === 'source'} onpick={(v) => void putTitle({ details_source: v }, 'source')} />
 					{/if}
 					<!-- Only when there is another folder of this kind to move to. -->

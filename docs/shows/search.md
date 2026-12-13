@@ -10,7 +10,7 @@ A **release** is one copy offered by a Source, such as `Copper.Valley.S01E02.108
 
 ## Also search as
 
-When a Source lists a show under a different name, open **More actions → Edit** on the show and enter the alternate name in **Also search as**. For example, enter **Air Disasters** on **Mayday**. Automatic and manual searches can then ask for that name too. The show keeps its Library name and episode order. Clear the field to stop asking for the extra name.
+When a Source lists a show under a different name, open the show’s **Library** tab and find **Settings** (or **More actions → Edit** on the fallback show page) and enter the alternate name in **Also search as**. For example, enter **Air Disasters** on **Mayday**. Automatic and manual searches can then ask for that name too. The show keeps its Library name and episode order. Clear the field to stop asking for the extra name.
 
 ## Search from the show page
 

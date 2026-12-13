@@ -84,21 +84,17 @@ test('the owner finds a show and adds it with only the latest season kept', asyn
 });
 
 test('the owner saves and clears a local search name', async () => {
-	const openEdit = async () => {
-		await own.getByRole('button', { name: 'More actions', exact: true }).click();
-		await own.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-		return own.getByRole('dialog', { name: /Edit/ });
-	};
+	const row = own.getByTestId('search-alias-row');
+	const field = row.getByLabel('Also search as');
 	for (const [before, after] of [['', 'Harbor Lights'], ['Harbor Lights', '']]) {
-		const dialog = await openEdit();
-		const field = dialog.getByLabel('Also search as');
 		await expect(field).toHaveValue(before);
+		if (before) await row.screenshot({ path: test.info().outputPath('saved-search-alias.png') });
 		await field.fill(after);
-		if (before) await dialog.screenshot({ path: test.info().outputPath('saved-search-alias.png') });
-		await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-		await expect(dialog).toBeHidden();
+		const saved = own.waitForResponse((r) => r.request().method() === 'PUT' && /\/titles\/\d+$/.test(r.url()));
+		await row.getByRole('button', { name: 'Save', exact: true }).click();
+		expect((await saved).ok()).toBe(true);
 		await own.reload();
-		await expect(own.getByRole('heading', { level: 1, name: /Harbour Lights/ })).toBeVisible();
+		await expect(field).toHaveValue(after);
 	}
 });
 
